@@ -15,7 +15,6 @@ namespace HraDigital\Components\DatatypesDoctrine;
 use HraDigital\Components\DatatypesDoctrine\Types\AddressType;
 use HraDigital\Components\DatatypesDoctrine\Types\CurrencyType;
 use HraDigital\Components\DatatypesDoctrine\Types\DateImmutableType;
-use HraDigital\Components\DatatypesDoctrine\Types\DateIntervalType;
 use HraDigital\Components\DatatypesDoctrine\Types\DateTimeImmutableType;
 use HraDigital\Components\DatatypesDoctrine\Types\DateTimeType;
 use HraDigital\Components\DatatypesDoctrine\Types\DateTimeTzImmutableType;
@@ -90,7 +89,6 @@ final class DoctrineTypes
             DateTimeTzImmutableType::NAME => DateTimeTzImmutableType::class,
             DateImmutableType::NAME       => DateImmutableType::class,
             TimeImmutableType::NAME       => TimeImmutableType::class,
-            DateIntervalType::NAME        => DateIntervalType::class,
             DateTimeZoneType::NAME        => DateTimeZoneType::class,
 
             // Financial.
@@ -112,9 +110,9 @@ final class DoctrineTypes
      * The Types covering the native PHP classes, so an Entity that holds a plain \DateTime is
      * mapped with the same naming convention as one holding a Datatype.
      *
-     * They carry a `Native` prefix because every one of the four native classes shares its short
-     * name with a Datatypes class - \DateTime, \DateTimeImmutable, \DateInterval and \DateTimeZone.
-     * Without the prefix the two Types would need the very same name.
+     * They carry a `Native` prefix because \DateTime, \DateTimeImmutable and \DateTimeZone share
+     * their short name with a Datatypes class. Without the prefix the two Types would need the very
+     * same name. \DateInterval has no Datatypes counterpart, and follows the other three.
      *
      * @return array<string, class-string<Types\AbstractDatatypeType>>
      */

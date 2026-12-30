@@ -24,7 +24,6 @@ use HraDigital\Components\DatatypesDoctrine\Types\DateType;
 use HraDigital\Components\DatatypesDoctrine\Types\TimeImmutableType;
 use HraDigital\Components\DatatypesDoctrine\Types\TimeType;
 use HraDigital\Datatypes\Datetime\DateTime;
-use HraDigital\Datatypes\Datetime\DatetimeContract;
 use HraDigital\Datatypes\Datetime\DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -37,7 +36,7 @@ use function array_map;
 class DateTimeTypesTest extends AbstractTypeTestCase
 {
     /**
-     * @return array<string, array{AbstractDatetimeType, class-string<DatetimeContract>}>
+     * @return array<string, array{AbstractDatetimeType, class-string<DateTime|DateTimeImmutable>}>
      */
     public static function datetimeTypes(): array
     {
@@ -48,7 +47,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @return array<string, array{AbstractDatetimeType, class-string<DatetimeContract>}>
+     * @return array<string, array{AbstractDatetimeType, class-string<DateTime|DateTimeImmutable>}>
      */
     public static function dateTypes(): array
     {
@@ -59,7 +58,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @return array<string, array{AbstractDatetimeType, class-string<DatetimeContract>}>
+     * @return array<string, array{AbstractDatetimeType, class-string<DateTime|DateTimeImmutable>}>
      */
     public static function timeTypes(): array
     {
@@ -70,7 +69,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @return array<string, array{AbstractDatetimeType, class-string<DatetimeContract>}>
+     * @return array<string, array{AbstractDatetimeType, class-string<DateTime|DateTimeImmutable>}>
      */
     public static function allTypes(): array
     {
@@ -118,7 +117,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @param class-string<DatetimeContract> $class
+     * @param class-string<DateTime|DateTimeImmutable> $class
      */
     #[DataProvider('datetimeTypes')]
     public function testDatetimeRoundTripsThroughBothConversions(AbstractDatetimeType $type, string $class): void
@@ -134,7 +133,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @param class-string<DatetimeContract> $class
+     * @param class-string<DateTime|DateTimeImmutable> $class
      */
     #[DataProvider('dateTypes')]
     public function testADateColumnResetsTheTimeSoTheSameRowAlwaysRehydratesTheSame(
@@ -152,7 +151,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @param class-string<DatetimeContract> $class
+     * @param class-string<DateTime|DateTimeImmutable> $class
      */
     #[DataProvider('timeTypes')]
     public function testATimeColumnResetsTheDate(AbstractDatetimeType $type, string $class): void
@@ -166,7 +165,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @param class-string<DatetimeContract> $class
+     * @param class-string<DateTime|DateTimeImmutable> $class
      */
     #[DataProvider('datetimeTypes')]
     public function testAnyNativeDateTimeIsPersistableAndComesBackAsADatatype(
@@ -196,7 +195,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @param class-string<DatetimeContract> $class
+     * @param class-string<DateTime|DateTimeImmutable> $class
      */
     #[DataProvider('datetimeTypes')]
     public function testFallsBackToFreeParsingWhenTheDriverDoesNotUseThePlatformFormat(
@@ -219,7 +218,7 @@ class DateTimeTypesTest extends AbstractTypeTestCase
     }
 
     /**
-     * @param class-string<DatetimeContract> $class
+     * @param class-string<DateTime|DateTimeImmutable> $class
      */
     #[DataProvider('allTypes')]
     public function testADatatypeAlreadyRehydratedPassesThroughUntouched(AbstractDatetimeType $type, string $class): void

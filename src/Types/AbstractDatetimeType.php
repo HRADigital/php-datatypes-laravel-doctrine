@@ -16,7 +16,8 @@ use DateTimeImmutable as NativeDateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use HraDigital\Components\DatatypesDoctrine\Exceptions\DatatypeConversionException;
-use HraDigital\Datatypes\Datetime\DatetimeContract;
+use HraDigital\Datatypes\Datetime\DateTime;
+use HraDigital\Datatypes\Datetime\DateTimeImmutable;
 use Throwable;
 
 use function is_string;
@@ -29,9 +30,8 @@ use function is_string;
  * string and which column declaration they use - date, time, datetime, datetime with timezone -
  * so all of the conversion logic lives here and each subclass answers those questions.
  *
- * Neither Datatypes class is a native \DateTimeInterface - each one wraps a native
- * \DateTimeImmutable - so a value crosses into and out of the Datatype through `fromNative()`.
- * Any native \DateTimeInterface a caller assigns is still persistable.
+ * Both Datatypes classes extend their native counterpart, so any \DateTimeInterface a caller
+ * assigns is persistable, and `fromNative()` turns it into the mapped class on the way out.
  *
  * @package   HraDigital\Components\DatatypesDoctrine
  * @copyright HraDigital\Components\DatatypesDoctrine
@@ -42,7 +42,7 @@ abstract class AbstractDatetimeType extends AbstractDatatypeType
     /**
      * The Datatypes class this Type rehydrates.
      *
-     * @return class-string<DatetimeContract>
+     * @return class-string<DateTime|DateTimeImmutable>
      */
     abstract protected function datatypeClass(): string;
 
@@ -69,30 +69,28 @@ abstract class AbstractDatetimeType extends AbstractDatatypeType
             return null;
         }
 
-        if ($value instanceof DatetimeContract || $value instanceof DateTimeInterface) {
+        if ($value instanceof DateTimeInterface) {
             return $value->format($this->formatString($platform));
         }
 
         throw DatatypeConversionException::fromInvalidPhpValue(
             $value,
             static::NAME,
-            ['null', DatetimeContract::class, DateTimeInterface::class]
+            ['null', DateTimeInterface::class]
         );
     }
 
-    public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?DatetimeContract
-    {
+    public function convertToPHPValue(
+        mixed $value,
+        AbstractPlatform $platform
+    ): DateTime|DateTimeImmutable|null {
         $class = $this->datatypeClass();
 
         if ($value === null || $value instanceof $class) {
             return $value;
         }
 
-        // The other Datatypes class - a DateTime handed to an immutable column, or the reverse.
-        if ($value instanceof DatetimeContract) {
-            return $class::fromNative($value->toNative());
-        }
-
+        // A native instance, or the other Datatypes class - a DateTime handed to an immutable column.
         if ($value instanceof DateTimeInterface) {
             return $class::fromNative($value);
         }
