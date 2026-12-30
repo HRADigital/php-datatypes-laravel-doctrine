@@ -19,6 +19,7 @@ use Throwable;
 
 use function is_string;
 use function sprintf;
+use function str_contains;
 use function str_starts_with;
 use function substr;
 
@@ -33,6 +34,9 @@ use function substr;
  * Only the calendar fields round-trip. A \DateInterval produced by `DateTimeInterface::diff()`
  * also carries `days`, and one built by `createFromDateString()` can carry relative parts -
  * neither is expressible in an ISO duration, and neither survives the round-trip.
+ *
+ * An interval with a negative unit (`d = -4`, as `createFromDateString('-4 days')` builds) is
+ * rejected on write: \DateInterval cannot parse the duration back. Use an inverted interval.
  *
  * @package   HraDigital\Components\DatatypesDoctrine
  * @copyright HraDigital\Components\DatatypesDoctrine
@@ -67,9 +71,8 @@ class NativeDateIntervalType extends AbstractDatatypeType
             throw DatatypeConversionException::fromInvalidPhpValue($value, self::NAME, ['null', DateInterval::class]);
         }
 
-        return sprintf(
-            '%sP%dY%dM%dDT%dH%dM%dS',
-            $value->invert === 1 ? self::NEGATIVE_PREFIX : '',
+        $duration = sprintf(
+            'P%dY%dM%dDT%dH%dM%dS',
             $value->y,
             $value->m,
             $value->d,
@@ -77,6 +80,16 @@ class NativeDateIntervalType extends AbstractDatatypeType
             $value->i,
             $value->s
         );
+
+        if (str_contains($duration, '-')) {
+            throw DatatypeConversionException::fromInvalidPhpValue(
+                $value,
+                self::NAME,
+                ['null', DateInterval::class . ' without negative units']
+            );
+        }
+
+        return ($value->invert === 1 ? self::NEGATIVE_PREFIX : '') . $duration;
     }
 
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?DateInterval

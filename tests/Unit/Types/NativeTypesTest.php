@@ -21,6 +21,8 @@ use HraDigital\Components\DatatypesDoctrine\Types\NativeDateIntervalType;
 use HraDigital\Components\DatatypesDoctrine\Types\NativeDateTimeImmutableType;
 use HraDigital\Components\DatatypesDoctrine\Types\NativeDateTimeType;
 use HraDigital\Components\DatatypesDoctrine\Types\NativeDateTimeZoneType;
+use HraDigital\Datatypes\Datetime\DateIntervalFactory;
+use HraDigital\Datatypes\Scalar\Str;
 
 /**
  * The Types covering the native PHP classes, so an Entity holding a plain `?DateTime` maps with
@@ -30,8 +32,8 @@ class NativeTypesTest extends AbstractTypeTestCase
 {
     public function testEachNameCarriesTheNativePrefix(): void
     {
-        // The prefix is load-bearing: every one of the four native classes shares its short
-        // name with a Datatypes class.
+        // The prefix is load-bearing: the native classes share their short name with a
+        // Datatypes class, except for \DateInterval, which follows the others.
         $this->assertSame('NativeDateTimeType', NativeDateTimeType::NAME);
         $this->assertSame('NativeDateTimeImmutableType', NativeDateTimeImmutableType::NAME);
         $this->assertSame('NativeDateIntervalType', NativeDateIntervalType::NAME);
@@ -78,6 +80,49 @@ class NativeTypesTest extends AbstractTypeTestCase
         $this->assertSame(2, $restored->d);
         $this->assertSame(4, $restored->h);
         $this->assertSame(1, $restored->invert);
+    }
+
+    public function testAnIntervalFromTheDatatypesFactoryRoundTrips(): void
+    {
+        $type = new NativeDateIntervalType();
+
+        $this->assertSame('VARCHAR(64)', $type->getSQLDeclaration(['name' => 'duration'], $this->platform));
+
+        $stored = $type->convertToDatabaseValue(
+            DateIntervalFactory::fromDuration(Str::create('P1Y2M3DT4H5M6S'), true),
+            $this->platform
+        );
+        $this->assertSame('-P1Y2M3DT4H5M6S', $stored);
+
+        $restored = $type->convertToPHPValue($stored, $this->platform);
+        $this->assertInstanceOf(DateInterval::class, $restored);
+        $this->assertSame('-1-2-3 4:5:6', $restored->format('%r%y-%m-%d %h:%i:%s'));
+    }
+
+    public function testAnIntervalWithANegativeUnitNeverReachesTheColumn(): void
+    {
+        // It would be stored as `P0Y0M-4DT0H0M0S`, which \DateInterval cannot parse on the next read.
+        $this->expectException(ConversionException::class);
+        $this->expectExceptionMessage('without negative units');
+
+        (new NativeDateIntervalType())->convertToDatabaseValue(
+            DateIntervalFactory::fromDateString('-4 days'),
+            $this->platform
+        );
+    }
+
+    public function testRejectsANonStringIntervalColumnValue(): void
+    {
+        $this->expectException(ConversionException::class);
+
+        (new NativeDateIntervalType())->convertToPHPValue(3, $this->platform);
+    }
+
+    public function testAMalformedIntervalRowSurfacesAsAConversionFailure(): void
+    {
+        $this->expectException(ConversionException::class);
+
+        (new NativeDateIntervalType())->convertToPHPValue('not a duration', $this->platform);
     }
 
     public function testDateTimeZoneRoundTripsThroughBothConversions(): void
