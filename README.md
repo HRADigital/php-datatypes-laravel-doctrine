@@ -51,7 +51,7 @@ indexable, human-readable value.
 | Requirement | Supported |
 |---|---|
 | PHP | 8.2, 8.3, 8.4 |
-| `hradigital/php-datatypes` | ^3.4.1 |
+| `hradigital/php-datatypes` | ^4.0 |
 | `doctrine/dbal` | ^3.8, ^4.0 |
 | Laravel (`illuminate/*`) | 12, 13 |
 
@@ -163,9 +163,10 @@ kind, then `Immutable` for the `DateTimeImmutable` class. A `DateTime` maps with
 `DateTimeTzType`, `DateType` or `TimeType`; a `DateTimeImmutable` maps with `DateTimeImmutableType`,
 `DateTimeTzImmutableType`, `DateImmutableType` or `TimeImmutableType`.
 
-The four Types covering **native PHP** classes carry a `Native` prefix, because every one of them
-shares its short name with a Datatypes class: `\DateTime`, `\DateTimeImmutable`, `\DateInterval`
-and `\DateTimeZone`. Without the prefix, the two Types would need the very same name.
+The four Types covering **native PHP** classes carry a `Native` prefix, because `\DateTime`,
+`\DateTimeImmutable` and `\DateTimeZone` share their short name with a Datatypes class. Without the
+prefix, the two Types would need the very same name. `\DateInterval` has no Datatypes class, and
+follows the same prefix.
 
 `RecordId` has no plain `RecordIdType`. The storage format is a per-column schema decision, so the
 name carries the column kind, as `DateTimeTzType` does: `RecordIdStringType` or `RecordIdBinaryType`.
@@ -188,11 +189,10 @@ name carries the column kind, as `DateTimeTzType` does: `RecordIdStringType` or 
 | `DateTimeTzImmutableType` | `…\Datetime\DateTimeImmutable` | `DATETIME` / `TIMESTAMPTZ` | Only some platforms store the offset. See [Timezones](#timezones). |
 | `DateImmutableType` | `…\Datetime\DateTimeImmutable` | `DATE` | Time resets to midnight on read. |
 | `TimeImmutableType` | `…\Datetime\DateTimeImmutable` | `TIME` | Date resets to the epoch on read. |
-| `DateIntervalType` | `…\Datetime\DateInterval` | `VARCHAR(64)` | ISO-8601 duration, `-` prefixed when inverted. |
 | `DateTimeZoneType` | `…\Datetime\DateTimeZone` | `VARCHAR(64)` | IANA identifier, never a fixed offset. |
 | `CurrencyType` | `…\Financial\Currency` | `CHAR(3)` | ISO-4217 code. An unknown code fails rather than loading as `null`. |
 | `MoneyType` | `…\Financial\Money` | `JSON` | `{"amount": <minor units, integer>, "currency": "<code>"}`. See [Multi-field Value Objects](#multi-field-value-objects). |
-| `NifType` | `…\Fiscal\Nif` | `CHAR(9)` | Portuguese tax number. Stores the nine digits with whitespace removed; a wrong check digit fails. |
+| `NifType` | `…\Fiscal\Nif` | `CHAR(9)` | Portuguese tax number. Stores the nine digits with whitespace removed; a wrong check digit or a leading `0` fails. |
 | `NifTypeType` | `…\Fiscal\NifType` | `VARCHAR(32)` | The enum's backing value. An unknown value fails rather than loading as `null`. |
 | `AddressType` | `…\ValueObjects\Address` | `JSON` | `{"street", "postal_code", "city", "country"}`. See [Multi-field Value Objects](#multi-field-value-objects). |
 | `RecordIdStringType` | `…\ValueObjects\RecordId` | `CHAR(36)` / `UUID` | Canonical lower-case UUID v7. A non-v7 UUID fails. See [Record IDs](#record-ids). |
@@ -210,6 +210,10 @@ a different conversion.
 | `NativeDateTimeImmutableType` | `\DateTimeImmutable` | `DATETIME` | `datetime_immutable` |
 | `NativeDateIntervalType` | `\DateInterval` | `VARCHAR(64)` | `dateinterval` |
 | `NativeDateTimeZoneType` | `\DateTimeZone` | `VARCHAR(64)` | - |
+
+`NativeDateIntervalType` stores an ISO-8601 duration, with a `-` prefix when the interval is inverted.
+It rejects an interval with a negative unit, such as `DateIntervalFactory::fromDateString('-4 days')`;
+use `DateIntervalFactory::fromDays(-4)`, which gives an inverted interval.
 
 ### Null handling
 
@@ -233,7 +237,7 @@ Not every object in the Datatypes library is a *column*. These have no Type, on 
 | `ValueObjects\Pagination` | A request-scoped query parameter, not entity state. It is never persisted. |
 | `Collections\*` (`Store`, `Queue`, `Stack`, `EntityCollection`) | Collections of entities or values. Doctrine models these as associations or as a `json` column of primitives - a Type would hide the relational structure. |
 | `Datetime\Clock`, `Datetime\SystemClock`, `Datetime\FrozenClock` | Services that tell the current time, not values. |
-| `Datetime\DatetimeContract`, `Datetime\DateTimeInterface` | Interfaces - the concrete `DateTime` and `DateTimeImmutable` get their own mapping. |
+| `Datetime\DateIntervalFactory` | A factory. It builds native `\DateInterval` instances, which map with `NativeDateIntervalType`. |
 | `Exceptions\*` | Control flow, not data. |
 | `Attributes\*` traits, `ValueObjects\Traits\*` | Traits that shape a class' behaviour; they have no value of their own to store. |
 | `ValueObjects\AbstractValueObject` | Abstract - the concrete Value Objects that extend it get their own mapping. |
@@ -301,6 +305,23 @@ $query->setParameter('id', $id, 'RecordIdBinaryType');
 ```
 
 Without the type, Doctrine binds the 36-character string, which never matches a `BINARY(16)` column.
+
+## Upgrading to php-datatypes 4
+
+`hradigital/php-datatypes` 4.0 removed its `DateInterval` class, so `DateIntervalType` is removed too.
+The stored format is the same, so no data migration is necessary.
+
+| Before | After |
+|---|---|
+| `type: 'DateIntervalType'` | `type: 'NativeDateIntervalType'` |
+| `HraDigital\Datatypes\Datetime\DateInterval` attribute | native `\DateInterval` attribute |
+| `DateIntervalType` in a published `config/datatypes-doctrine.php` | remove the entry |
+| a `DatetimeContract` type declaration | native `\DateTimeInterface` |
+
+A stored NIF that starts with `0` no longer loads: the `Nif` class refuses it. Find such rows before
+the upgrade. See the
+[php-datatypes migration table](https://github.com/HRADigital/php-datatypes/blob/master/src/README.md#migration-from-the-wrapper-classes)
+for the changes in the Value Objects.
 
 ## Configuration (optional)
 
